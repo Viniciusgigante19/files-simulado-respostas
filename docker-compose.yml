@@ -1,0 +1,41 @@
+services:
+  web-auth:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: web-auth
+    ports: 
+    - "8080:80"
+    depends_on:
+      db-auth:
+        condition:
+          service_healthy
+    networks:
+      - rede-segura
+
+  db-auth:
+    image: postgres:alpine
+    container_name: db-auth
+    ports: 
+     - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - pg_data_auth:/var/lib/postgresql/data
+    networks:
+      - rede-segura
+
+volumes:
+  pg_data_auth:
+
+networks:
+  rede-segura:
+    driver: bridge
